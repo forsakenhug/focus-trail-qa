@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "origin": "http://127.0.0.1:4177",
+  "scenarios": [
+    {
+      "id": "modal-focus",
+      "path": "/",
+      "steps": [
+        {
+          "press": "Tab",
+          "expect": [
+            {
+              "selector": "#open",
+              "field": "focused",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "press": "Enter",
+          "expect": [
+            {
+              "selector": "#dialog",
+              "field": "focusWithin",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "press": "Tab",
+          "expect": [
+            {
+              "selector": "#dialog",
+              "field": "focusWithin",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "press": "Tab",
+          "expect": [
+            {
+              "selector": "#dialog",
+              "field": "focusWithin",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "press": "Escape",
+          "expect": [
+            {
+              "selector": "#dialog",
+              "field": "visible",
+              "equals": false
+            },
+            {
+              "selector": "#open",
+              "field": "focused",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notification-level",
+      "path": "/",
+      "steps": [
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Tab",
+          "expect": [
+            {
+              "selector": "#normal",
+              "field": "focused",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "press": "ArrowRight",
+          "expect": [
+            {
+              "selector": "#quiet",
+              "field": "focused",
+              "equals": true
+            },
+            {
+              "selector": "#quiet",
+              "field": "checked",
+              "equals": true
+            },
+            {
+              "selector": "#normal",
+              "field": "checked",
+              "equals": false
+            }
+          ]
+        },
+        {
+          "press": "ArrowRight",
+          "expect": [
+            {
+              "selector": "#normal",
+              "field": "focused",
+              "equals": true
+            },
+            {
+              "selector": "#normal",
+              "field": "checked",
+              "equals": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disclosure-state",
+      "path": "/",
+      "steps": [
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Tab",
+          "expect": [
+            {
+              "selector": "#details",
+              "field": "focused",
+              "equals": true
+            }
+          ]
+        },
+        {
+          "press": "Space",
+          "expect": [
+            {
+              "selector": "#details",
+              "field": "expanded",
+              "equals": true
+            },
+            {
+              "selector": "#description",
+              "field": "text",
+              "equals": "Changes stay on this device."
+            }
+          ]
+        },
+        {
+          "press": "Space",
+          "expect": [
+            {
+              "selector": "#details",
+              "field": "expanded",
+              "equals": false
+            },
+            {
+              "selector": "#description",
+              "field": "visible",
+              "equals": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import test from "node:test";
+import { fixture } from "../demo/fixture.mjs";
+import { normalizeSuite } from "../src/suite.mjs";
+import { renderReport } from "../src/report.mjs";
+
+const cli = fileURLToPath(new URL("../bin/focus-trail.mjs",import.meta.url));
+const suite = JSON.parse(await readFile(new URL("../demo/suite.json",import.meta.url),"utf8"));
+const run = async (...args)=>{
+  try {
+    const result = await promisify(execFile)(process.execPath,[cli,...args],{timeout:20000});
+    return {...result,code:0};
+  } catch (error) {
+    if(typeof error.code !== "number") throw error;
+    return error;
+  }
+};
+async function serve(content) {
+  const server=createServer((req,res)=>res.writeHead(200,{"content-type":"text/html; charset=utf-8"}).end(content));
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  return {origin:`http://127.0.0.1:${server.address().port}`,close:()=>new Promise(resolve=>server.close(resolve))};
+}
+
+test("rejects remote origins, origin escapes, duplicate IDs and scenarios with no assertion",()=>{
+  assert.throws(()=>normalizeSuite({...suite,origin:"https://example.org"}),/loopback/);
+  assert.throws(()=>normalizeSuite({...suite,scenarios:[{...suite.scenarios[0],path:"//example.org/"}]}),/stay on/);
+  assert.throws(()=>normalizeSuite({...suite,scenarios:[suite.scenarios[0],suite.scenarios[0]]}),/duplicate/);
+  assert.throws(()=>normalizeSuite({...suite,scenarios:[{...suite.scenarios[0],steps:[{press:"Tab"}]}]}),/assertion/);
+});
+test("report output escapes test-controlled strings and sets a restrictive CSP",()=>{
+  const payload='<script src="https://example.org/test.js"></script>';
+  const report=renderReport({engine:"chromium",pass:false,scenarios:[{id:payload,path:"/",error:payload,steps:[]}]});
+  assert.ok(!report.includes(payload));
+  assert.match(report,/&lt;script/);
+  assert.match(report,/Content-Security-Policy/);
+});
+test("CLI replays good and broken builds, isolates the modal regression, and compares both ways",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"focus-trail-test-"));
+  const good=await serve(fixture());
+  const bad=await serve(fixture({broken:true}));
+  try {
+    const one=join(root,"good.json"),two=join(root,"bad.json");
+    const goodOut=join(root,"good"),badOut=join(root,"bad");
+    await writeFile(one,JSON.stringify({...suite,origin:good.origin}));
+    await writeFile(two,JSON.stringify({...suite,origin:bad.origin}));
+    let result=await run("run",one,goodOut);
+    assert.equal(result.code,0,result.stderr+"\n"+result.stdout);
+    assert.match(result.stdout,/PASS modal-focus/);
+    result=await run("run",two,badOut);
+    assert.equal(result.code,1,result.stderr);
+    assert.match(result.stdout,/FAIL modal-focus/);
+    assert.match(result.stdout,/PASS notification-level/);
+    assert.match(result.stdout,/PASS disclosure-state/);
+    const oneReport=join(goodOut,"report.json"),twoReport=join(badOut,"report.json");
+    const broken=JSON.parse(await readFile(twoReport));
+    assert.equal(broken.scenarios[0].steps.at(-1).checks[0].actual,false);
+    assert.match(await readFile(join(badOut,"index.html"),"utf8"),/2 of 3 scenarios passed/);
+    const diff=await run("compare",oneReport,twoReport);
+    assert.equal(diff.code,1);
+    assert.equal(JSON.parse(diff.stdout).rows[0].transition,"regression");
+    const reverse=await run("compare",twoReport,oneReport);
+    assert.equal(reverse.code,0);
+    assert.equal(JSON.parse(reverse.stdout).rows[0].transition,"fixed");
+    result=await run("run",one,goodOut);
+    assert.equal(result.code,2);
+    assert.match(result.stderr,/EEXIST/);
+  } finally {await Promise.all([good.close(),bad.close()]);}
+});
+
+test("ambiguous selectors and missing checked states cannot pass as false",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"focus-trail-invalid-"));
+  const server=await serve('<div class="dup"></div><div class="dup"></div><button id="plain">Plain</button>');
+  try {
+    const input=join(root,"suite.json"),output=join(root,"report");
+    const scenarios=[
+      {id:"ambiguous",path:"/",steps:[{expect:[{selector:".dup",field:"focused",equals:false}]}]},
+      {id:"missing-state",path:"/",steps:[{expect:[{selector:"#plain",field:"checked",equals:false}]}]}
+    ];
+    await writeFile(input,JSON.stringify({version:1,origin:server.origin,scenarios}));
+    assert.equal((await run("run",input,output)).code,1);
+    const report=JSON.parse(await readFile(join(output,"report.json")));
+    assert.match(report.scenarios[0].steps[0].checks[0].error,/more than one/);
+    assert.match(report.scenarios[1].steps[0].checks[0].error,/unavailable/);
+  } finally {await server.close();}
+});
