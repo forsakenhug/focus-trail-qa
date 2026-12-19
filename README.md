@@ -47,7 +47,13 @@ Start from [the demo suite](demo/suite.json). The [JSON Schema](suite.schema.jso
 }
 ```
 
-Fields: `exists`, `visible`, `focused`, `focusWithin`, `checked`, `expanded`, and normalized `text`. Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
+Fields: `exists`, `visible`, `focused`, `focusWithin`, `outlinePresent`, `checked`, `expanded`, and normalized `text`. Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
+
+When a visually hidden file input receives focus, also check the visible label:
+put `focused: true` on the input and `outlinePresent: true` on its label after Tab.
+To rule out a permanent outline, check `outlinePresent: false` before Tab as well.
+This checks computed CSS outline style and width, not contrast, clipping, opacity,
+or focus rings implemented with borders or shadows.
 
 - **Run:** 0 if all pass, 1 for a failed scenario, 2 for a configuration or runtime error.
 - **Compare:** 0 without newly failing scenarios, 1 with regressions, 2 for incompatible inputs. Keep the **run** gate too if existing failures must fail CI.

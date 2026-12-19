@@ -15,7 +15,10 @@ function observe(page, expectations) {
     else if (field === "visible") actual = node.getClientRects().length > 0 && getComputedStyle(node).visibility === "visible";
     else if (field === "focused") actual = node === active;
     else if (field === "focusWithin") actual = node.contains(active);
-    else if (field === "checked") {
+    else if (field === "outlinePresent") {
+      const style = getComputedStyle(node);
+      actual = style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0;
+    } else if (field === "checked") {
       const state = node.getAttribute("aria-checked");
       if (node.matches('input[type="radio"],input[type="checkbox"]')) actual = node.checked;
       else if (state === "true" || state === "false") actual = state === "true";

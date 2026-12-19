@@ -144,6 +144,7 @@
             "visible",
             "focused",
             "focusWithin",
+            "outlinePresent",
             "checked",
             "expanded",
             "text"

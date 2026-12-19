@@ -90,3 +90,31 @@ test("ambiguous selectors and missing checked states cannot pass as false",async
     assert.match(report.scenarios[1].steps[0].checks[0].error,/unavailable/);
   } finally {await server.close();}
 });
+
+
+test("CLI detects missing drop-area outline despite correct input focus", async () => {
+  const root = await mkdtemp(join(tmpdir(), "focus-trail-outline-"));
+  const html = css => '<!doctype html><style>label{display:block;padding:20px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}'+css+'</style><label id="drop">Choose file<input id="upload" class="sr-only" type="file"></label>';
+  const broken = await serve(html(""));
+  const fixed = await serve(html("#drop:focus-within{outline:2px solid #067}"));
+  const shadowOnly = await serve(html("#drop:focus-within{box-shadow:0 0 0 2px #067}"));
+  try {
+    const expectOutline = equals => ({selector:"#drop",field:"outlinePresent",equals});
+    for (const [name, server, expected] of [["broken", broken, 1], ["fixed", fixed, 0], ["shadow", shadowOnly, 1]]) {
+      const input=join(root,name+".json"), output=join(root,name);
+      const steps=[
+        {expect:[expectOutline(false)]},
+        {press:"Tab",expect:[
+          {selector:"#upload",field:"focused",equals:true},
+          {selector:"#drop",field:"focusWithin",equals:true},
+          expectOutline(true)
+        ]}
+      ];
+      await writeFile(input,JSON.stringify({version:1,origin:server.origin,scenarios:[{id:"import-outline",path:"/",steps}]}));
+      const result=await run("run",input,output);
+      assert.equal(result.code,expected,result.stderr);
+      const report=JSON.parse(await readFile(join(output,"report.json")));
+      assert.deepEqual(report.scenarios[0].steps[1].checks.map(x=>x.actual),[true,true,expected===0]);
+    }
+  } finally {await Promise.all([broken.close(),fixed.close(),shadowOnly.close()]);}
+});
