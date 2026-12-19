@@ -1,0 +1,60 @@
+# Focus Trail QA
+
+**Catch keyboard regressions before they ship.** Replay a keyboard journey, see precisely where focus and state diverged, and compare two builds with a CI-friendly exit code.
+
+Focus Trail runs a versioned JSON suite against a local app in a fresh Playwright browser context per scenario. It records real keyboard input, verifies what the user can focus or select, and generates an offline HTML report alongside JSON evidence. No hosted service, account, or model API.
+
+![A failing focus assertion in the report](docs/example-failure.png)
+
+## Try it
+
+Requires Node.js 22+.
+
+```sh
+npm ci
+npx playwright install chromium
+npm run demo
+```
+
+In another terminal:
+
+```sh
+mkdir reports
+node bin/focus-trail.mjs run demo/suite.json reports/working
+```
+
+Open `reports/working/index.html`. Then stop the demo and run `node demo/server.mjs 4177 --broken`. Repeat with `reports/broken`. The modal scenario fails, while the notification picker and disclosure continue to pass.
+
+```sh
+node bin/focus-trail.mjs compare reports/working/report.json reports/broken/report.json
+```
+
+For a one-command demo of both builds, use 'npm run demo:proof' after installing the browser. It writes both reports and the comparison under a new folder in 'reports/'.
+
+The comparison identifies newly failing, fixed, and unchanged flows and lists the shared steps whose focus changed. It requires the same scenario definitions and browser, but permits different loopback ports.
+
+## Adopt it
+
+Start from [the demo suite](demo/suite.json). The [JSON Schema](suite.schema.json) is available for editors and CI validation. The runtime additionally checks duplicate IDs and same-origin URLs. Each scenario gets a unique ID, a path on the local test server, and a sequence of steps. Actions are optional setup clicks or keyboard presses; assertions verify one unique CSS target at a time.
+
+```json
+{
+  "press": "ArrowRight",
+  "expect": [
+    { "selector": "#quiet", "field": "focused", "equals": true },
+    { "selector": "#quiet", "field": "checked", "equals": true }
+  ]
+}
+```
+
+Fields: `exists`, `visible`, `focused`, `focusWithin`, `checked`, `expanded`, and normalized `text`. Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
+
+- **Run:** 0 if all pass, 1 for a failed scenario, 2 for a configuration or runtime error.
+- **Compare:** 0 without newly failing scenarios, 1 with regressions, 2 for incompatible inputs. Keep the **run** gate too if existing failures must fail CI.
+- Report destinations must be new directories. The parent directory must exist.
+- Set `FOCUS_BROWSER` to `chromium`, `firefox`, or `webkit` after installing that Playwright engine. Chromium channels such as `msedge` use `FOCUS_CHANNEL`.
+- Use trusted local test builds and synthetic data. The runner is not a hostile-code sandbox. External HTTP requests and WebSockets are blocked by the runner; apps relying on them need local fixtures. Report files can contain selectors, focus IDs and text assertions; inspect them before uploading.
+
+## Quality and scope
+
+`npm test` runs the actual CLI with working and deliberately broken fixtures. The first release focuses on stable selectors, reproducible runs, and legible failure evidence. It is not WCAG certification and does not test screen readers, nested documents, Shadow DOM, or real mobile input. Planned next: scenario authoring UI, portable evidence bundles, and opt-in local trace capture.

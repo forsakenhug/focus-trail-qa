@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+  <title>Focus Trail • Keyboard QA report</title>
+  <style>
+  :root{font:16px/1.55 system-ui;color:#172d29;background:#f4f8f4}
+  body{margin:0}main{max-width:62rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem)}
+  header{border-top:.45rem solid #21795e;padding:1.4rem 0 1rem}h1{font-size:clamp(2rem,5vw,3.2rem);margin:.3rem 0}
+  h2,h3{overflow-wrap:anywhere}section{margin:1.5rem 0;background:white;border:1px solid #ccded3;border-radius:1rem;padding:1.15rem}
+  article{border-block-start:1px solid #d8e4dc;margin-top:1rem;padding:.4rem 0}
+  .badge{display:inline-block;padding:.12rem .5rem;border-radius:1rem;font:700 .75rem/1.6 system-ui;vertical-align:middle}
+  .good{color:#12553a;background:#d9f4e6}.bad,.error{color:#862124;background:#fff0ee}
+  .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:.45rem .55rem;border-bottom:1px solid #e0eae4}
+  code{overflow-wrap:anywhere}footer{color:#35594e}
+  </style></head><body><main><header><span>KEYBOARD REGRESSION REPORT</span><h1>Focus Trail</h1>
+  <p>2 of 3 scenarios passed on msedge. <span class="badge bad">FAIL</span></p></header>
+  <section><h2>modal-focus <span class="badge bad">FAIL</span></h2><p><code>/</code></p>
+    <article>
+      <h3>1. Press Tab <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>button#open</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#open</code></td><td>focused</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr></tbody></table></div>
+      </article><article>
+      <h3>2. Press Enter <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>input#name</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#dialog</code></td><td>focusWithin</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr></tbody></table></div>
+      </article><article>
+      <h3>3. Press Tab <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>button#close</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#dialog</code></td><td>focusWithin</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr></tbody></table></div>
+      </article><article>
+      <h3>4. Press Tab <span class="badge bad">FAIL</span></h3>
+      <p>Focus: <code>button#details</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#dialog</code></td><td>focusWithin</td><td>true</td><td>false</td><td><span class="badge bad">FAIL</span></td></tr></tbody></table></div>
+      </article></section><section><h2>notification-level <span class="badge good">PASS</span></h2><p><code>/</code></p>
+    <article>
+      <h3>1. Press Tab <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>button#open</code></p>
+
+
+      </article><article>
+      <h3>2. Press Tab <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>input#normal</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#normal</code></td><td>focused</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr></tbody></table></div>
+      </article><article>
+      <h3>3. Press ArrowRight <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>input#quiet</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#quiet</code></td><td>focused</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr><tr><td><code>#quiet</code></td><td>checked</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr><tr><td><code>#normal</code></td><td>checked</td><td>false</td><td>false</td><td><span class="badge good">PASS</span></td></tr></tbody></table></div>
+      </article><article>
+      <h3>4. Press ArrowRight <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>input#normal</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#normal</code></td><td>focused</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr><tr><td><code>#normal</code></td><td>checked</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr></tbody></table></div>
+      </article></section><section><h2>disclosure-state <span class="badge good">PASS</span></h2><p><code>/</code></p>
+    <article>
+      <h3>1. Press Tab <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>button#open</code></p>
+
+
+      </article><article>
+      <h3>2. Press Tab <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>input#normal</code></p>
+
+
+      </article><article>
+      <h3>3. Press Tab <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>button#details</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#details</code></td><td>focused</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr></tbody></table></div>
+      </article><article>
+      <h3>4. Press Space <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>button#details</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#details</code></td><td>expanded</td><td>true</td><td>true</td><td><span class="badge good">PASS</span></td></tr><tr><td><code>#description</code></td><td>text</td><td>&quot;Changes stay on this device.&quot;</td><td>&quot;Changes stay on this device.&quot;</td><td><span class="badge good">PASS</span></td></tr></tbody></table></div>
+      </article><article>
+      <h3>5. Press Space <span class="badge good">PASS</span></h3>
+      <p>Focus: <code>button#details</code></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Step assertions"><table><thead><tr><th scope="col">Target</th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+      <tbody><tr><td><code>#details</code></td><td>expanded</td><td>false</td><td>false</td><td><span class="badge good">PASS</span></td></tr><tr><td><code>#description</code></td><td>visible</td><td>false</td><td>false</td><td><span class="badge good">PASS</span></td></tr></tbody></table></div>
+      </article></section><footer>Generated locally. This report is not an accessibility certification.</footer></main></body></html>
