@@ -1,0 +1,45 @@
+const keys = new Set(["Tab","Shift+Tab","Enter","Space","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End","PageUp","PageDown"]);
+const fields = new Set(["exists", "visible", "focused", "focusWithin", "checked", "expanded", "text"]);
+const names = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,59}$/;
+const object = v => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+const nonempty = v => typeof v === "string" && v.trim().length > 0;
+const exact = (obj, allowed) => Object.keys(obj).every(k => allowed.includes(k));
+const validate = (condition, label) => { if (!condition) throw new TypeError(label); };
+const boundedArray = (value, min, max) => Array.isArray(value) && value.length >= min && value.length <= max;
+
+export function normalizeSuite(value) {
+  validate(object(value) && exact(value, ["version", "origin", "scenarios"]), "Expected version, origin and scenarios");
+  validate(value.version === 1, "Suite version must be 1");
+  let origin;
+  try { origin = new URL(value.origin); } catch { throw new TypeError("Invalid suite origin"); }
+  validate(["http:", "https:"].includes(origin.protocol) && ["127.0.0.1","localhost","[::1]"].includes(origin.hostname)
+    && value.origin === origin.origin, "Origin must be an exact loopback HTTP(S) origin");
+  validate(boundedArray(value.scenarios, 1, 30), "Suite must contain 1–30 scenarios");
+  const ids = new Set();
+  const scenarios = value.scenarios.map((s, i) => {
+    validate(object(s) && exact(s, ["id", "path", "steps"]) && typeof s.id === "string" && names.test(s.id) && !ids.has(s.id), "Invalid or duplicate scenario ID at #" + (i + 1));
+    ids.add(s.id);
+    validate(typeof s.path === "string" && s.path.startsWith("/") && new URL(s.path, origin).origin === origin.origin, s.id + ": path must stay on the suite origin");
+    validate(boundedArray(s.steps, 1, 100), s.id + ": expected 1–100 steps");
+    let checks = 0;
+    const steps = s.steps.map((t, j) => {
+      const label = s.id + " step " + (j + 1);
+      validate(object(t) && exact(t, ["press", "click", "expect"]), label + ": unsupported step");
+      const {press, click} = t;
+      validate(!(press !== undefined && click !== undefined), label + ": choose one action");
+      validate(press === undefined || keys.has(press), label + ": unsupported key");
+      validate(click === undefined || nonempty(click), label + ": expected a CSS selector");
+      const expectations = t.expect ?? [];
+      validate(boundedArray(expectations, 0, 20) && (press || click || expectations.length), label + ": empty or invalid step");
+      checks += expectations.length;
+      expectations.forEach(e => {
+        validate(object(e) && exact(e, ["selector", "field", "equals"]) && nonempty(e.selector) && fields.has(e.field), label + ": invalid expectation");
+        validate(e.field === "text" ? typeof e.equals === "string" && e.equals.length <= 1000 : typeof e.equals === "boolean", label + ": invalid expectation value");
+      });
+      return { ...(press ? {press} : {}), ...(click ? {click} : {}), expect: expectations };
+    });
+    validate(checks > 0, s.id + ": at least one explicit assertion is required");
+    return {id: s.id, path: s.path, steps};
+  });
+  return {version: 1, origin: origin.origin, scenarios};
+}

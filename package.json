@@ -1,0 +1,20 @@
+{
+  "name": "focus-trail-qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "focus-trail": "./bin/focus-trail.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node demo/server.mjs",
+    "demo:proof": "node demo/proof.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}
