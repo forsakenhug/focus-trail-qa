@@ -71,6 +71,26 @@ verify both the value and that focus stayed put:
 Fill uses Playwright's field fill, not per-character typing. Report JSON
 embeds the suite, so use fake values, not confidential inputs.
 
+For asynchronous list removal, verify **both** that the old row disappeared
+and that the new target has focus. Checking focus alone can pass against the
+old DOM before a refresh. Set `withinMs` on a step to bound how long to wait
+for all its assertions together (default 450 ms, allowed 0–5000 ms).
+This is not a sleep: it can return as soon as the expected state is observed.
+
+```json
+{
+  "press": "Enter",
+  "withinMs": 2200,
+  "expect": [
+    {"selector":"#removed-item","field":"exists","equals":false},
+    {"selector":"#next-action","field":"focused","equals":true}
+  ]
+}
+```
+
+Use separate scenarios or removal steps for the next row, the previous row
+when deleting the last visible row, and the input when the list becomes empty.
+
 - **Run:** 0 if all pass, 1 for a failed scenario, 2 for a configuration or runtime error.
 - **Compare:** 0 without newly failing scenarios, 1 with regressions, 2 for incompatible inputs. Keep the **run** gate too if existing failures must fail CI.
 - Report destinations must be new directories. The parent directory must exist.
