@@ -88,6 +88,15 @@
           "type": "string",
           "minLength": 1
         },
+        "fill": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["selector", "text"],
+          "properties": {
+            "selector": {"type": "string", "minLength": 1},
+            "text": {"type": "string", "maxLength": 1000}
+          }
+        },
         "expect": {
           "type": "array",
           "maxItems": 20,
@@ -97,9 +106,10 @@
         }
       },
       "not": {
-        "required": [
-          "press",
-          "click"
+        "anyOf": [
+          {"required": ["press", "click"]},
+          {"required": ["press", "fill"]},
+          {"required": ["click", "fill"]}
         ]
       },
       "anyOf": [
@@ -112,6 +122,9 @@
           "required": [
             "click"
           ]
+        },
+        {
+          "required": ["fill"]
         },
         {
           "required": [
@@ -147,7 +160,8 @@
             "outlinePresent",
             "checked",
             "expanded",
-            "text"
+            "text",
+            "value"
           ]
         },
         "equals": {}
@@ -155,7 +169,7 @@
       "if": {
         "properties": {
           "field": {
-            "const": "text"
+            "enum": ["text", "value"]
           }
         }
       },

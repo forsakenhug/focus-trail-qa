@@ -1,5 +1,5 @@
 const keys = new Set(["Tab","Shift+Tab","Enter","Space","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End","PageUp","PageDown"]);
-const fields = new Set(["exists", "visible", "focused", "focusWithin", "outlinePresent", "checked", "expanded", "text"]);
+const fields = new Set(["exists", "visible", "focused", "focusWithin", "outlinePresent", "checked", "expanded", "text", "value"]);
 const names = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,59}$/;
 const object = v => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const nonempty = v => typeof v === "string" && v.trim().length > 0;
@@ -24,19 +24,21 @@ export function normalizeSuite(value) {
     let checks = 0;
     const steps = s.steps.map((t, j) => {
       const label = s.id + " step " + (j + 1);
-      validate(object(t) && exact(t, ["press", "click", "expect"]), label + ": unsupported step");
-      const {press, click} = t;
-      validate(!(press !== undefined && click !== undefined), label + ": choose one action");
+      validate(object(t) && exact(t, ["press", "click", "fill", "expect"]), label + ": unsupported step");
+      const {press, click, fill} = t;
+      validate([press, click, fill].filter(action => action !== undefined).length <= 1, label + ": choose one action");
       validate(press === undefined || keys.has(press), label + ": unsupported key");
       validate(click === undefined || nonempty(click), label + ": expected a CSS selector");
+      validate(fill === undefined || (object(fill) && exact(fill, ["selector", "text"]) && nonempty(fill.selector)
+        && typeof fill.text === "string" && fill.text.length <= 1000), label + ": expected fill selector and text");
       const expectations = t.expect ?? [];
-      validate(boundedArray(expectations, 0, 20) && (press || click || expectations.length), label + ": empty or invalid step");
+      validate(boundedArray(expectations, 0, 20) && (press || click || fill || expectations.length), label + ": empty or invalid step");
       checks += expectations.length;
       expectations.forEach(e => {
         validate(object(e) && exact(e, ["selector", "field", "equals"]) && nonempty(e.selector) && fields.has(e.field), label + ": invalid expectation");
-        validate(e.field === "text" ? typeof e.equals === "string" && e.equals.length <= 1000 : typeof e.equals === "boolean", label + ": invalid expectation value");
+        validate((e.field === "text" || e.field === "value") ? typeof e.equals === "string" && e.equals.length <= 1000 : typeof e.equals === "boolean", label + ": invalid expectation value");
       });
-      return { ...(press ? {press} : {}), ...(click ? {click} : {}), expect: expectations };
+      return { ...(press ? {press} : {}), ...(click ? {click} : {}), ...(fill ? {fill} : {}), expect: expectations };
     });
     validate(checks > 0, s.id + ": at least one explicit assertion is required");
     return {id: s.id, path: s.path, steps};

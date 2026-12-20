@@ -118,3 +118,35 @@ test("CLI detects missing drop-area outline despite correct input focus", async 
     }
   } finally {await Promise.all([broken.close(),fixed.close(),shadowOnly.close()]);}
 });
+
+test("fill rejects conflicting actions and accepts an empty string", () => {
+  const example = (...steps) => ({...suite, scenarios: [{id:"entry", path:"/", steps}]});
+  const entry = {fill:{selector:"#field",text:""}, expect:[{selector:"#field",field:"value",equals:""}]};
+  assert.throws(()=>normalizeSuite(example({...entry,press:"Enter"})),/choose one action/);
+  assert.deepEqual(normalizeSuite(example(entry)).scenarios[0].steps[0],entry);
+  assert.throws(()=>normalizeSuite(example({fill:{selector:"#field",text:5},expect:entry.expect})),/expected fill/);
+});
+
+test("CLI reports the Enter focus regression even when the new field kept the saved value", async () => {
+  const originDir = await mkdtemp(join(tmpdir(), "focus-trail-fill-"));
+  const fixtureHtml = remount => '<!doctype html><input id="latitude" type="number" value="0"><output id="saved"></output><button id="next">Next</button><script>document.querySelector("#latitude").addEventListener("keydown", e => {if(e.key !== "Enter")return; const field=e.target; document.querySelector("#saved").textContent=field.value; if('+remount+'){const replacement=field.cloneNode(); replacement.value=field.value; field.replaceWith(replacement);}})</script>';
+  const good = await serve(fixtureHtml(false));
+  const broken = await serve(fixtureHtml(true));
+  const check = (selector,field,equals) => ({selector,field,equals});
+  try {
+    for (const [name, server, expected] of [["good",good,0], ["broken",broken,1]]) {
+      const input=join(originDir,name+".json"), output=join(originDir,name);
+      const steps=[
+        {fill:{selector:"#latitude",text:"42.5"},expect:[check("#latitude","value","42.5")]},
+        {press:"Enter",expect:[check("#saved","text","42.5"),check("#latitude","value","42.5"),check("#latitude","focused",true)]},
+        {press:"Tab",expect:[check("#next","focused",true)]}
+      ];
+      await writeFile(input,JSON.stringify({version:1,origin:server.origin,scenarios:[{id:"site-enter",path:"/",steps}]}));
+      const result=await run("run",input,output);
+      assert.equal(result.code,expected,result.stderr);
+      const report=JSON.parse(await readFile(join(output,"report.json")));
+      assert.deepEqual(report.scenarios[0].steps[1].checks.map(x=>x.actual),["42.5","42.5",expected===0]);
+      assert.equal(report.scenarios[0].steps.length,expected===0?3:2);
+    }
+  } finally {await Promise.all([good.close(),broken.close()]);}
+});

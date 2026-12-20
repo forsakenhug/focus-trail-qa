@@ -27,6 +27,9 @@ function observe(page, expectations) {
       const state = node.getAttribute("aria-expanded");
       if (state === "true" || state === "false") actual = state === "true";
       else error = "Expanded state unavailable.";
+    } else if (field === "value") {
+      if (node.matches('input:not([type="password"]):not([type="file"]), textarea, select')) actual = node.value.slice(0,1001);
+      else error = "Form value unavailable.";
     } else if (field === "text") actual = node.textContent.replace(/\s+/g," ").trim().slice(0,1001);
     return {selector, field, expected: equals, actual, pass: !error && actual === equals, ...(error ? {error} : {})};
   }), expectations);
@@ -57,11 +60,12 @@ export async function runSuite(suite, {engine = "chromium", channel} = {}) {
           const response = await page.goto(suite.origin + scenario.path, {waitUntil:"domcontentloaded",timeout:8000});
           if (!response?.ok() || new URL(page.url()).origin !== suite.origin) throw new Error("Initial page did not load successfully.");
           for (const [index, step] of scenario.steps.entries()) {
-            const row = {index:index+1, action:step.press ? "Press "+step.press : step.click ? "Click "+step.click : "Check", checks:[], focus:null, pass:false};
+            const row = {index:index+1, action:step.press ? "Press "+step.press : step.click ? "Click "+step.click : step.fill ? "Fill "+step.fill.selector : "Check", checks:[], focus:null, pass:false};
             result.steps.push(row);
             try {
               if (step.press) await page.keyboard.press(step.press);
               if (step.click) await page.locator(step.click).click({timeout:2000});
+              if (step.fill) await page.locator(step.fill.selector).and(page.locator('input:not([type="password"]):not([type="file"]), textarea')).fill(step.fill.text,{timeout:2000});
               const end = Date.now() + 450;
               do {
                 row.checks = await observe(page,step.expect);

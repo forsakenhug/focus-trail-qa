@@ -35,7 +35,7 @@ The comparison identifies newly failing, fixed, and unchanged flows and lists th
 
 ## Adopt it
 
-Start from [the demo suite](demo/suite.json). The [JSON Schema](suite.schema.json) is available for editors and CI validation. The runtime additionally checks duplicate IDs and same-origin URLs. Each scenario gets a unique ID, a path on the local test server, and a sequence of steps. Actions are optional setup clicks or keyboard presses; assertions verify one unique CSS target at a time.
+Start from [the demo suite](demo/suite.json). The [JSON Schema](suite.schema.json) is available for editors and CI validation. The runtime additionally checks duplicate IDs and same-origin URLs. Each scenario gets a unique ID, a path on the local test server, and a sequence of steps. Actions are optional setup clicks, keyboard presses, or a fill of a non-password text field; assertions verify one unique CSS target at a time.
 
 ```json
 {
@@ -47,13 +47,29 @@ Start from [the demo suite](demo/suite.json). The [JSON Schema](suite.schema.jso
 }
 ```
 
-Fields: `exists`, `visible`, `focused`, `focusWithin`, `outlinePresent`, `checked`, `expanded`, and normalized `text`. Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
+Fields: `exists`, `visible`, `focused`, `focusWithin`, `outlinePresent`, `checked`, `expanded`, normalized `text`, and exact form `value` (not password or file inputs). Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
 
 When a visually hidden file input receives focus, also check the visible label:
 put `focused: true` on the input and `outlinePresent: true` on its label after Tab.
 To rule out a permanent outline, check `outlinePresent: false` before Tab as well.
 This checks computed CSS outline style and width, not contrast, clipping, opacity,
 or focus rings implemented with borders or shadows.
+
+To check an Enter-to-save flow with synthetic values, fill the field and
+verify both the value and that focus stayed put:
+
+```json
+[
+  {"fill":{"selector":"#latitude","text":"42.5"}},
+  {"press":"Enter","expect":[
+    {"selector":"#latitude","field":"value","equals":"42.5"},
+    {"selector":"#latitude","field":"focused","equals":true}
+  ]}
+]
+```
+
+Fill uses Playwright's field fill, not per-character typing. Report JSON
+embeds the suite, so use fake values, not confidential inputs.
 
 - **Run:** 0 if all pass, 1 for a failed scenario, 2 for a configuration or runtime error.
 - **Compare:** 0 without newly failing scenarios, 1 with regressions, 2 for incompatible inputs. Keep the **run** gate too if existing failures must fail CI.
