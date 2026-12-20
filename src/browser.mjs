@@ -66,10 +66,10 @@ export async function runSuite(suite, {engine = "chromium", channel} = {}) {
               if (step.press) await page.keyboard.press(step.press);
               if (step.click) await page.locator(step.click).click({timeout:2000});
               if (step.fill) await page.locator(step.fill.selector).and(page.locator('input:not([type="password"]):not([type="file"]), textarea')).fill(step.fill.text,{timeout:2000});
-              const end = Date.now() + 450;
+              const end = performance.now() + (step.withinMs ?? 450);
               do {
                 row.checks = await observe(page,step.expect);
-                if (row.checks.every(c => c.pass || c.error?.startsWith("Selector matched")) || Date.now() >= end) break;
+                if (row.checks.every(c => c.pass || c.error?.startsWith("Selector matched")) || performance.now() >= end) break;
                 await delay(30);
               } while (true);
               row.focus = await focusLabel(page);

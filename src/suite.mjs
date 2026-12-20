@@ -24,7 +24,7 @@ export function normalizeSuite(value) {
     let checks = 0;
     const steps = s.steps.map((t, j) => {
       const label = s.id + " step " + (j + 1);
-      validate(object(t) && exact(t, ["press", "click", "fill", "expect"]), label + ": unsupported step");
+      validate(object(t) && exact(t, ["press", "click", "fill", "withinMs", "expect"]), label + ": unsupported step");
       const {press, click, fill} = t;
       validate([press, click, fill].filter(action => action !== undefined).length <= 1, label + ": choose one action");
       validate(press === undefined || keys.has(press), label + ": unsupported key");
@@ -33,12 +33,15 @@ export function normalizeSuite(value) {
         && typeof fill.text === "string" && fill.text.length <= 1000), label + ": expected fill selector and text");
       const expectations = t.expect ?? [];
       validate(boundedArray(expectations, 0, 20) && (press || click || fill || expectations.length), label + ": empty or invalid step");
+      const {withinMs} = t;
+      validate(withinMs === undefined || (Number.isInteger(withinMs) && withinMs >= 0 && withinMs <= 5000
+        && expectations.length > 0), label + ": withinMs requires assertions and an integer from 0 to 5000");
       checks += expectations.length;
       expectations.forEach(e => {
         validate(object(e) && exact(e, ["selector", "field", "equals"]) && nonempty(e.selector) && fields.has(e.field), label + ": invalid expectation");
         validate((e.field === "text" || e.field === "value") ? typeof e.equals === "string" && e.equals.length <= 1000 : typeof e.equals === "boolean", label + ": invalid expectation value");
       });
-      return { ...(press ? {press} : {}), ...(click ? {click} : {}), ...(fill ? {fill} : {}), expect: expectations };
+      return { ...(press ? {press} : {}), ...(click ? {click} : {}), ...(fill ? {fill} : {}), ...(withinMs === undefined ? {} : {withinMs}), expect: expectations };
     });
     validate(checks > 0, s.id + ": at least one explicit assertion is required");
     return {id: s.id, path: s.path, steps};

@@ -150,3 +150,65 @@ test("CLI reports the Enter focus regression even when the new field kept the sa
     }
   } finally {await Promise.all([good.close(),broken.close()]);}
 });
+
+test("CLI checks async removal plus next, previous and empty-list focus", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "focus-trail-removal-"));
+  const html = restore => `<!doctype html><label>Site <input id="site-input"></label><ul id="sites"></ul>
+<script>
+const sites = document.querySelector("#sites");
+let rows = ["alpha","bravo","charlie"];
+function render() {
+  sites.replaceChildren(...rows.map((site, index) => {
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    button.id = site;
+    button.textContent = "Remove " + site;
+    button.onclick = () => setTimeout(() => {
+      rows = rows.filter(item => item !== site);
+      render();
+      if (${restore}) (sites.querySelectorAll("button")[Math.min(index, rows.length - 1)] ?? document.querySelector("#site-input")).focus();
+    }, 800);
+    row.append(button);
+    return row;
+  }));
+}
+render();
+</script>`;
+  const broken = await serve(html(false));
+  const good = await serve(html(true));
+  const check = (selector, field, equals) => ({selector, field, equals});
+  const remove = (row, target) => ({
+    press: "Enter", withinMs: 2200,
+    expect: [check("#" + row, "exists", false), check("#" + target, "focused", true)]
+  });
+  const steps = [
+    ...["site-input","alpha","bravo"].map(id => ({press:"Tab",expect:[check("#"+id,"focused",true)]})),
+    remove("bravo","charlie"), remove("charlie","alpha"), remove("alpha","site-input")
+  ];
+  try {
+    for (const [name, server, expected, budget] of [
+      ["good", good, 0, true], ["default", good, 1, false], ["broken", broken, 1, true]
+    ]) {
+      const input = join(directory,name + ".json"), output = join(directory,name);
+      const scenarioSteps = budget ? steps : steps.map(({withinMs, ...step}) => step);
+      await writeFile(input, JSON.stringify({version:1,origin:server.origin,scenarios:[{id:"remove-row",path:"/",steps:scenarioSteps}]}));
+      const result = await run("run",input,output);
+      assert.equal(result.code,expected,result.stderr);
+      const rows = JSON.parse(await readFile(join(output,"report.json"))).scenarios[0].steps;
+      if (name === "good") assert.deepEqual(rows.slice(3).map(row => row.focus), ["button#charlie","button#alpha","input#site-input"]);
+      if (name === "default") assert.equal(rows.at(-1).checks[0].actual,true);
+      if (name === "broken") {
+        assert.deepEqual(rows.at(-1).checks.map(c=>c.actual),[false,false]);
+        assert.equal(rows.at(-1).focus,"body");
+      }
+    }
+  } finally {await Promise.all([broken.close(),good.close()]);}
+});
+
+test("assertion wait budget requires integer milliseconds and assertions", () => {
+  const make = withinMs => ({...suite,scenarios:[{id:"budget",path:"/",steps:[{withinMs,expect:[{selector:"body",field:"exists",equals:true}]}]}]});
+  assert.equal(normalizeSuite(make(0)).scenarios[0].steps[0].withinMs,0);
+  assert.equal(normalizeSuite(make(5000)).scenarios[0].steps[0].withinMs,5000);
+  for (const bad of [-1,5001,0.1,"900",null]) assert.throws(()=>normalizeSuite(make(bad)),/withinMs/);
+  assert.throws(()=>normalizeSuite({...make(1000),scenarios:[{id:"budget",path:"/",steps:[{press:"Enter",withinMs:1000}]}]}),/withinMs/);
+});

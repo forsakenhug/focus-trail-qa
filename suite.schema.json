@@ -88,6 +88,7 @@
           "type": "string",
           "minLength": 1
         },
+        "withinMs": {"type": "integer", "minimum": 0, "maximum": 5000},
         "fill": {
           "type": "object",
           "additionalProperties": false,
@@ -104,6 +105,9 @@
             "$ref": "#/$defs/expectation"
           }
         }
+      },
+      "dependentSchemas": {
+        "withinMs": {"required": ["expect"], "properties": {"expect": {"minItems": 1}}}
       },
       "not": {
         "anyOf": [
