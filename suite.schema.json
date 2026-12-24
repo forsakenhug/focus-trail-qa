@@ -162,6 +162,7 @@
             "focused",
             "focusWithin",
             "outlinePresent",
+            "boxShadowPresent",
             "checked",
             "expanded",
             "text",

@@ -1,5 +1,5 @@
 const keys = new Set(["Tab","Shift+Tab","Enter","Space","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End","PageUp","PageDown"]);
-const fields = new Set(["exists", "visible", "focused", "focusWithin", "outlinePresent", "checked", "expanded", "text", "value"]);
+const fields = new Set(["exists", "visible", "focused", "focusWithin", "outlinePresent", "boxShadowPresent", "checked", "expanded", "text", "value"]);
 const names = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,59}$/;
 const object = v => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const nonempty = v => typeof v === "string" && v.trim().length > 0;

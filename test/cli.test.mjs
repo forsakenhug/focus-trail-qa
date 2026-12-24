@@ -212,3 +212,38 @@ test("assertion wait budget requires integer milliseconds and assertions", () =>
   for (const bad of [-1,5001,0.1,"900",null]) assert.throws(()=>normalizeSuite(make(bad)),/withinMs/);
   assert.throws(()=>normalizeSuite({...make(1000),scenarios:[{id:"budget",path:"/",steps:[{press:"Enter",withinMs:1000}]}]}),/withinMs/);
 });
+
+
+test("CLI separates keyboard focus from the drawn switch and checkbox shadow", async t => {
+  const root=await mkdtemp(join(tmpdir(),"focus-trail-shadow-"));
+  const html=ring=>`<!doctype html><style>
+    label { display: block; padding: 10px; }
+    input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    .indicator { display: inline-block; width: 20px; height: 16px; background: #aaa; }
+    ${ring ? "input:focus-visible + .indicator { box-shadow: 0 0 0 3px #067; }" : ""}
+  </style>
+  <label><input id="switch" type="checkbox" role="switch"><span id="track" class="indicator" aria-hidden="true"></span> Dark mode</label>
+  <label><input id="checkbox" type="checkbox"><span id="box" class="indicator" aria-hidden="true"></span> Agree</label>
+  <button id="next">Continue</button>`;
+  const good=await serve(html(true)), bad=await serve(html(false));
+  t.after(()=>Promise.all([good.close(),bad.close()]));
+  const check=(selector,field,equals)=>({selector,field,equals});
+  const shadow=(selector,equals)=>check(selector,"boxShadowPresent",equals);
+  const steps=[
+    {expect:[shadow("#track",false),shadow("#box",false)]},
+    {press:"Tab",expect:[check("#switch","focused",true),shadow("#track",true),shadow("#box",false)]},
+    {press:"Tab",expect:[check("#checkbox","focused",true),shadow("#track",false),shadow("#box",true)]},
+    {press:"Tab",expect:[check("#next","focused",true),shadow("#box",false)]}
+  ];
+  for(const [name,server,expected] of [["good",good,0],["bad",bad,1]]) {
+    const input=join(root,name+".json"), output=join(root,name);
+    await writeFile(input,JSON.stringify({version:1,origin:server.origin,scenarios:[
+      {id:"toggle-shadow",path:"/",steps}
+    ]}));
+    const result=await run("run",input,output);
+    assert.equal(result.code,expected,result.stderr);
+    const rows=JSON.parse(await readFile(join(output,"report.json"))).scenarios[0].steps;
+    assert.equal(rows.length,expected===0?4:2);
+    assert.deepEqual(rows[1].checks.map(x=>x.actual),[true,expected===0,false]);
+  }
+});

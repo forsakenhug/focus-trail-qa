@@ -47,13 +47,20 @@ Start from [the demo suite](demo/suite.json). The [JSON Schema](suite.schema.jso
 }
 ```
 
-Fields: `exists`, `visible`, `focused`, `focusWithin`, `outlinePresent`, `checked`, `expanded`, normalized `text`, and exact form `value` (not password or file inputs). Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
+Fields: `exists`, `visible`, `focused`, `focusWithin`, `outlinePresent`, `boxShadowPresent`, `checked`, `expanded`, normalized `text`, and exact form `value` (not password or file inputs). Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
 
 When a visually hidden file input receives focus, also check the visible label:
 put `focused: true` on the input and `outlinePresent: true` on its label after Tab.
 To rule out a permanent outline, check `outlinePresent: false` before Tab as well.
 This checks computed CSS outline style and width, not contrast, clipping, opacity,
 or focus rings implemented with borders or shadows.
+
+If a switch or checkbox draws its focus ring as a shadow, check the real
+input with `focused: true` and the drawn track or box with
+`boxShadowPresent: true`. Compare with the state before Tab and after
+leaving the control so a permanent shadow cannot pass. This checks
+whether the computed box shadow differs from `none`; it does not measure
+contrast or detect a ring hidden by clipping or transparent colors.
 
 To check an Enter-to-save flow with synthetic values, fill the field and
 verify both the value and that focus stayed put:

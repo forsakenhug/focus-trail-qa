@@ -18,6 +18,8 @@ function observe(page, expectations) {
     else if (field === "outlinePresent") {
       const style = getComputedStyle(node);
       actual = style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0;
+    } else if (field === "boxShadowPresent") {
+      actual = getComputedStyle(node).boxShadow !== "none";
     } else if (field === "checked") {
       const state = node.getAttribute("aria-checked");
       if (node.matches('input[type="radio"],input[type="checkbox"]')) actual = node.checked;
