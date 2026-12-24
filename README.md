@@ -49,6 +49,18 @@ Start from [the demo suite](demo/suite.json). The [JSON Schema](suite.schema.jso
 
 Fields: `exists`, `visible`, `focused`, `focusWithin`, `outlinePresent`, `boxShadowPresent`, `checked`, `expanded`, normalized `text`, and exact form `value` (not password or file inputs). Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
 
+Use `roleName` when a control must have a stable accessible name even before
+its content loads. For example:
+
+```json
+{"selector":"#zoom","field":"roleName","equals":{"role":"button","name":"Enlarge: Trail map"}}
+```
+
+This matches the same unique element by Playwright's computed role and exact
+accessible name. A named neighbor or an aria-hidden copy cannot pass. Check once
+before and again after loading the content; add separate Tab and Enter checks
+if it also must be keyboard-operable. This does not test screen-reader speech.
+
 When a visually hidden file input receives focus, also check the visible label:
 put `focused: true` on the input and `outlinePresent: true` on its label after Tab.
 To rule out a permanent outline, check `outlinePresent: false` before Tab as well.

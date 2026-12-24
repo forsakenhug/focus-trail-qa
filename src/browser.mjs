@@ -2,8 +2,8 @@ import { chromium, firefox, webkit } from "playwright";
 import { setTimeout as delay } from "node:timers/promises";
 
 const engines = { chromium, firefox, webkit };
-function observe(page, expectations) {
-  return page.evaluate(items => items.map(({selector,field,equals}) => {
+async function observe(page, expectations) {
+  const checks = await page.evaluate(items => items.map(({selector,field,equals}) => {
     const nodes = document.querySelectorAll(selector);
     const node = nodes[0];
     const active = document.activeElement;
@@ -35,6 +35,16 @@ function observe(page, expectations) {
     } else if (field === "text") actual = node.textContent.replace(/\s+/g," ").trim().slice(0,1001);
     return {selector, field, expected: equals, actual, pass: !error && actual === equals, ...(error ? {error} : {})};
   }), expectations);
+  for (const check of checks) {
+    if (check.field !== "roleName" || check.error) continue;
+    const {role, name} = check.expected;
+    const target = page.locator(check.selector);
+    const matches = await target.and(page.getByRole(role, {name, exact:true})).count();
+    check.pass = matches === 1 && await target.count() === 1;
+    if (check.pass) check.actual = check.expected;
+    else if (matches > 1) check.error = "Selector matched more than one element.";
+  }
+  return checks;
 }
 
 function focusLabel(page) {

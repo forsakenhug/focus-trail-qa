@@ -166,7 +166,8 @@
             "checked",
             "expanded",
             "text",
-            "value"
+            "value",
+            "roleName"
           ]
         },
         "equals": {}
@@ -187,11 +188,21 @@
         }
       },
       "else": {
-        "properties": {
-          "equals": {
-            "type": "boolean"
+        "if": {"properties": {"field": {"const": "roleName"}}},
+        "then": {
+          "properties": {
+            "equals": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["role", "name"],
+              "properties": {
+                "role": {"type": "string", "pattern": "^[a-z][a-z0-9]{0,49}$"},
+                "name": {"type": "string", "minLength": 1, "maxLength": 1000, "pattern": "\\S"}
+              }
+            }
           }
-        }
+        },
+        "else": {"properties": {"equals": {"type": "boolean"}}}
       }
     }
   }
