@@ -159,3 +159,22 @@ the visible action words, and correct names wired to the wrong card. The
 fixture uses synthetic status text; it does not read or write the clipboard.
 
     node --test test/preset-copy-names.test.mjs
+
+### Status text without moving focus
+
+For a panel that opens without stealing focus, check that its status region
+already exists (with empty text), then trigger the panel and check both the
+update and the original focus target:
+
+```json
+[
+  {"expect":[{"selector":"#status","field":"statusText","equals":""}]},
+  {"click":"#device","expect":[
+    {"selector":"#status","field":"statusText","equals":"Front door. Breaker 14."},
+    {"selector":"#device","field":"focused","equals":true}
+  ]}
+]
+```
+
+`statusText` checks the browser-exposed status role and normalized DOM text.
+It does not simulate or verify the timing or exact speech of a screen reader.

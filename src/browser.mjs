@@ -33,11 +33,20 @@ async function observe(page, expectations) {
     } else if (field === "value") {
       if (node.matches('input:not([type="password"]):not([type="file"]), textarea, select')) actual = node.value.slice(0,1001);
       else error = "Form value unavailable.";
-    } else if (field === "text") actual = node.textContent.replace(/\s+/g," ").trim().slice(0,1001);
+    } else if ((field === "text" || field === "statusText")) actual = node.textContent.replace(/\s+/g," ").trim().slice(0,1001);
     return {selector, field, expected: equals, actual, pass: !error && actual === equals, ...(error ? {error} : {})};
   }), expectations);
   for (const check of checks) {
-    if (check.field !== "roleName" || check.error) continue;
+    if (check.error) continue;
+    if (check.field === "statusText") {
+      const exposed = await page.locator(check.selector).and(page.getByRole("status")).count();
+      if (exposed !== 1) {
+        check.pass = false;
+        check.error = "Target is not exposed as a status region.";
+      }
+      continue;
+    }
+    if (check.field !== "roleName") continue;
     const {role, name} = check.expected;
     const target = page.locator(check.selector);
     const matches = await target.and(page.getByRole(role, {name, exact:true})).count();

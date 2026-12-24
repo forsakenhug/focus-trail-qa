@@ -168,7 +168,8 @@
             "expanded",
             "text",
             "value",
-            "roleName"
+            "roleName",
+              "statusText"
           ]
         },
         "equals": {}
@@ -176,7 +177,7 @@
       "if": {
         "properties": {
           "field": {
-            "enum": ["text", "value"]
+            "enum": ["text", "value", "statusText"]
           }
         }
       },
