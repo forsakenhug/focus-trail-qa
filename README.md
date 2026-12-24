@@ -98,6 +98,12 @@ This is not a sleep: it can return as soon as the expected state is observed.
 Use separate scenarios or removal steps for the next row, the previous row
 when deleting the last visible row, and the input when the list becomes empty.
 
+For keyboard navigation back from a detail page, assert that the detail view
+has gone and focus is already on the exact opener **before** the next Tab.
+If the opener was removed, separately exercise a named fallback and assert
+that the old opener no longer exists. The regression fixture runs both
+controls and a broken route that drops focus when the detail view is removed.
+
 - **Run:** 0 if all pass, 1 for a failed scenario, 2 for a configuration or runtime error.
 - **Compare:** 0 without newly failing scenarios, 1 with regressions, 2 for incompatible inputs. Keep the **run** gate too if existing failures must fail CI.
 - Report destinations must be new directories. The parent directory must exist.
