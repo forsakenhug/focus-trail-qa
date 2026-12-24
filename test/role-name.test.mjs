@@ -33,7 +33,7 @@ test("roleName catches unnamed placeholders, hidden target, and changed loaded l
   try {
     const modes = ["stable","descendant","unnamed","hidden","changed","duplicate"];
     const suite = normalizeSuite(make("http://127.0.0.1:"+server.address().port,modes));
-    const report = await runSuite(suite,{channel:process.env.FOCUS_CHANNEL||undefined});
+    const report = await runSuite(suite,{engine:process.env.FOCUS_BROWSER, channel:process.env.FOCUS_CHANNEL||undefined});
     assert.deepEqual(report.scenarios.map(s=>s.steps.map(step=>step.pass)),[
       [true,true],[true,true],[false],[false],[true,false],[false]
     ]);

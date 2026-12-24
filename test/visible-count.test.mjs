@@ -24,7 +24,7 @@ test("visibleCount catches a visible later match and accepts all hidden or absen
   try {
     const suite = normalizeSuite({version:1, origin:"http://127.0.0.1:" + server.address().port,
       scenarios:[scenario("mixed"),scenario("allHidden"),scenario("none"),scenario("twoVisible",2)]});
-    const report = await runSuite(suite,{channel:process.env.FOCUS_CHANNEL});
+    const report = await runSuite(suite,{engine:process.env.FOCUS_BROWSER, channel:process.env.FOCUS_CHANNEL});
     assert.deepEqual(report.scenarios.map(s=>[s.pass,s.steps[0].checks[0].actual]),
       [[false,1],[true,0],[true,0],[true,2]]);
   } finally {

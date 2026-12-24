@@ -32,7 +32,7 @@ test("pending actions retain focus, reject duplicate keyboard activation and pre
         scene.onclick = () => {
           if (scene.getAttribute("aria-disabled") === "true") return;
           document.querySelector("#count").textContent = String(Number(document.querySelector("#count").textContent) + 1);
-          ${broken ? "scene.disabled = true" : 'scene.setAttribute("aria-disabled", "true")'};
+          ${broken ? "scene.disabled = true; scene.blur()" : 'scene.setAttribute("aria-disabled", "true")'};
         };
       </script>`);
   });

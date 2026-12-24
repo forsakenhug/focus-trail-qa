@@ -29,7 +29,7 @@ test("statusText checks pre-existing status, text updates and retained focus", a
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   try {
     const suite=normalizeSuite(config("http://127.0.0.1:"+server.address().port,["fixed","silent","hidden","late","wrong","stolen"]));
-    const report=await runSuite(suite,{channel:process.env.FOCUS_CHANNEL||undefined});
+    const report=await runSuite(suite,{engine:process.env.FOCUS_BROWSER, channel:process.env.FOCUS_CHANNEL||undefined});
     assert.deepEqual(report.scenarios.map(entry=>entry.steps.map(step=>step.pass)),
       [[true,true],[false],[false],[false],[true,false],[true,false]]);
     assert.equal(report.scenarios[1].steps[0].checks[0].error,"Target is not exposed as a status region.");
