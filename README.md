@@ -113,3 +113,13 @@ controls and a broken route that drops focus when the detail view is removed.
 ## Quality and scope
 
 `npm test` runs the actual CLI with working and deliberately broken fixtures. The first release focuses on stable selectors, reproducible runs, and legible failure evidence. It is not WCAG certification and does not test screen readers, nested documents, Shadow DOM, or real mobile input. Planned next: scenario authoring UI, portable evidence bundles, and opt-in local trace capture.
+
+### Keyboard disclosures
+
+Start from a fresh page for each key. Tab to the disclosure, verify its
+target is still hidden, press Enter or Space, then check the content is
+visible and focus did not fall to the body. The synthetic regression covers
+both a click-only div skipped by Tab and a focusable div that handles Enter
+but silently ignores Space. A native button passes both paths.
+
+    node --test test/disclosure-keyboard.test.mjs
