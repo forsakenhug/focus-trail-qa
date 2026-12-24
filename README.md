@@ -135,3 +135,14 @@ both a click-only div skipped by Tab and a focusable div that handles Enter
 but silently ignores Space. A native button passes both paths.
 
     node --test test/disclosure-keyboard.test.mjs
+
+### Moderation dialogs
+
+Open from the keyboard and assert the named dialog and its first control.
+Tab past the last control and check that no background action gains focus;
+then exercise Cancel and Escape separately. After confirming a removal,
+assert that the old opener is gone and focus moved to the next action or a
+focusable empty-state message. The fixture also checks a plain dialog that
+leaks focus and a native dialog that forgets the fallback after removal.
+
+    node --test test/moderation-dialog.test.mjs
