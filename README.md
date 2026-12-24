@@ -146,3 +146,14 @@ focusable empty-state message. The fixture also checks a plain dialog that
 leaks focus and a native dialog that forgets the fallback after removal.
 
     node --test test/moderation-dialog.test.mjs
+
+### Repeated card actions
+
+Check the computed name on each exact button, not just whether both names
+appear somewhere on the page. Keep the visible action words in the name and
+include the card label, then activate each button by keyboard and verify its
+own result. This fixture rejects duplicate or swapped names, a name missing
+the visible action words, and correct names wired to the wrong card. The
+fixture uses synthetic status text; it does not read or write the clipboard.
+
+    node --test test/preset-copy-names.test.mjs
