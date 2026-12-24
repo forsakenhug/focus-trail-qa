@@ -159,6 +159,7 @@
           "enum": [
             "exists",
             "visible",
+            "visibleCount",
             "focused",
             "focusWithin",
             "outlinePresent",
@@ -202,7 +203,7 @@
             }
           }
         },
-        "else": {"properties": {"equals": {"type": "boolean"}}}
+        "else": {"if": {"properties": {"field": {"const": "visibleCount"}}}, "then": {"properties": {"equals": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}}}, "else": {"properties": {"equals": {"type": "boolean"}}}}
       }
     }
   }

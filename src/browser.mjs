@@ -9,7 +9,8 @@ async function observe(page, expectations) {
     const active = document.activeElement;
     let actual = null;
     let error = null;
-    if (nodes.length > 1) error = "Selector matched more than one element.";
+    if (field === "visibleCount") actual = Array.from(nodes).filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility === "visible").length;
+    else if (nodes.length > 1) error = "Selector matched more than one element.";
     else if (field === "exists") actual = Boolean(node);
     else if (!node) error = "Element not found. Use exists=false to assert removal.";
     else if (field === "visible") actual = node.getClientRects().length > 0 && getComputedStyle(node).visibility === "visible";

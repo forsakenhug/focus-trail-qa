@@ -1,5 +1,5 @@
 const keys = new Set(["Tab","Shift+Tab","Enter","Space","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End","PageUp","PageDown"]);
-const fields = new Set(["exists", "visible", "focused", "focusWithin", "outlinePresent", "boxShadowPresent", "checked", "expanded", "text", "value", "roleName"]);
+const fields = new Set(["exists", "visible", "visibleCount", "focused", "focusWithin", "outlinePresent", "boxShadowPresent", "checked", "expanded", "text", "value", "roleName"]);
 const names = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,59}$/;
 const object = v => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const nonempty = v => typeof v === "string" && v.trim().length > 0;
@@ -45,7 +45,9 @@ export function normalizeSuite(value) {
             && /^[a-z][a-z0-9]{0,49}$/.test(expected.role) && nonempty(expected.name) && expected.name.length <= 1000
           : (e.field === "text" || e.field === "value")
             ? typeof expected === "string" && expected.length <= 1000
-            : typeof expected === "boolean";
+            : e.field === "visibleCount"
+              ? Number.isSafeInteger(expected) && expected >= 0
+              : typeof expected === "boolean";
         validate(valid, label + ": invalid expectation value");
       });
       return { ...(press ? {press} : {}), ...(click ? {click} : {}), ...(fill ? {fill} : {}), ...(withinMs === undefined ? {} : {withinMs}), expect: expectations };

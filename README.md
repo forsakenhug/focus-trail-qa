@@ -49,6 +49,8 @@ Start from [the demo suite](demo/suite.json). The [JSON Schema](suite.schema.jso
 
 Fields: `exists`, `visible`, `focused`, `focusWithin`, `outlinePresent`, `boxShadowPresent`, `checked`, `expanded`, normalized `text`, and exact form `value` (not password or file inputs). Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
 
+A count can intentionally match multiple elements: `{"selector":".spinner","field":"visibleCount","equals":0}` checks that no spinner is visibly laid out. It passes for no matches or all hidden matches; use a positive count earlier if the selector should match a spinner before loading settles. This checks layout and CSS visibility, not whether an overlay obscures a match.
+
 Use `roleName` when a control must have a stable accessible name even before
 its content loads. For example:
 
