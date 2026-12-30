@@ -16,6 +16,7 @@ async function observe(page, expectations) {
     else if (field === "visible") actual = node.getClientRects().length > 0 && getComputedStyle(node).visibility === "visible";
     else if (field === "focused") actual = node === active;
     else if (field === "focusWithin") actual = node.contains(active);
+    else if (field === "ariaHiddenFocus") actual = node.contains(active) && Boolean(active?.closest('[aria-hidden="true" i]'));
     else if (field === "outlinePresent") {
       const style = getComputedStyle(node);
       actual = style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0;

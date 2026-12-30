@@ -162,6 +162,7 @@
             "visibleCount",
             "focused",
             "focusWithin",
+            "ariaHiddenFocus",
             "outlinePresent",
             "boxShadowPresent",
             "checked",

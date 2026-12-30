@@ -47,7 +47,7 @@ Start from [the demo suite](demo/suite.json). The [JSON Schema](suite.schema.jso
 }
 ```
 
-Fields: `exists`, `visible`, `focused`, `focusWithin`, `outlinePresent`, `boxShadowPresent`, `checked`, `expanded`, normalized `text`, and exact form `value` (not password or file inputs). Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
+Fields: `exists`, `visible`, `focused`, `focusWithin`, `ariaHiddenFocus`, `outlinePresent`, `boxShadowPresent`, `checked`, `expanded`, normalized `text`, and exact form `value` (not password or file inputs). Missing or ambiguous elements don't pass a negative assertion accidentally; use `exists: false` to assert removal. A failing step ends that scenario without hiding failures in other scenarios.
 
 A count can intentionally match multiple elements: `{"selector":".spinner","field":"visibleCount","equals":0}` checks that no spinner is visibly laid out. It passes for no matches or all hidden matches; use a positive count earlier if the selector should match a spinner before loading settles. This checks layout and CSS visibility, not whether an overlay obscures a match.
 
@@ -178,3 +178,17 @@ update and the original focus target:
 
 `statusText` checks the browser-exposed status role and normalized DOM text.
 It does not simulate or verify the timing or exact speech of a screen reader.
+
+### Focus entering collapsed regions
+
+`{"selector":"body","field":"ariaHiddenFocus","equals":false}` fails when
+the currently focused element inside the selected scope has an
+`aria-hidden="true"` ancestor (including itself). Apply after every Tab and
+Shift+Tab through a collapse/expand/re-collapse journey, and pair it with
+positive focus assertions for expected controls after expansion. CSS-only
+collapse can leave controls reachable by keyboard; use `inert` or `hidden` as
+appropriate to remove them from the tab order.
+
+Checks current focus in the top-level DOM only, not all potential future Tab
+stops or screen-reader speech; traverse the entire relevant sequence.
+Run the isolated regression with `node --test test/aria-hidden-focus.test.mjs`.
